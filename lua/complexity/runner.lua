@@ -44,7 +44,7 @@ end
 
 -- `lizard --csv` prints no header row (only -V adds one), so columns are read by position:
 -- nloc, ccn, token, param, length, location, file, function, long_name, start, end
-local COLUMN = { ccn = 2, location = 6, name = 8, start_line = 10 }
+local COLUMN = { nloc = 1, ccn = 2, tokens = 3, params = 4, length = 5, location = 6, name = 8, start_line = 10, nesting = 12 }
 
 function M.parse_output(lines)
   local results = {}
@@ -57,6 +57,12 @@ function M.parse_output(lines)
     if ccn and start_line then
       table.insert(results, {
         ccn = ccn,
+        nloc = tonumber(fields[COLUMN.nloc]),
+        tokens = tonumber(fields[COLUMN.tokens]),
+        params = tonumber(fields[COLUMN.params]),
+        length = tonumber(fields[COLUMN.length]),
+        -- Only present when lizard runs with -ENS.
+        nesting = tonumber(fields[COLUMN.nesting]),
         name = fields[COLUMN.name],
         start_line = start_line,
         location = fields[COLUMN.location],
@@ -104,7 +110,12 @@ function M.run(filepath, callback)
   end)
 
   -- vim.system raises when the process cannot be spawned (e.g. a broken shebang).
-  local ok, process = pcall(vim.system, { lizard_cmd, "--csv", filepath }, { text = true }, on_exit)
+  local command = { lizard_cmd, "--csv", filepath }
+  if vim.tbl_contains(config.metrics or {}, "nesting") then
+    table.insert(command, "-ENS")
+  end
+
+  local ok, process = pcall(vim.system, command, { text = true }, on_exit)
   if not ok then
     callback(nil, tostring(process))
     return nil

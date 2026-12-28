@@ -20,7 +20,7 @@ Neovim 0.10 or newer is required.
 
 Install lizard and make sure Neovim can execute it:
 >
-  pip install lizard
+  pipx install lizard
 <
 If lizard is not on $PATH, configure `lizard_cmd` with an absolute path.
 
@@ -58,6 +58,7 @@ Default configuration:
   timeout_ms = 10000, -- stop lizard after this many milliseconds (0 disables)
   notify = true, -- show vim.notify messages for errors and empty results
 
+  metrics = { "ccn" }, -- shown in order: "ccn", "nloc", "params", "tokens", "length", "nesting"
   virt_prefix = "⮕ Complexity:", -- text prefix for virtual text
   virt_pos = "eol", -- extmark position ("eol" or "overlay")
 
@@ -74,6 +75,8 @@ Options:
 - `lizard_cmd`: command or absolute path used to run lizard.
 - `timeout_ms`: milliseconds before lizard is stopped. Defaults to 10000.
 - `notify`: set to false to silence plugin notifications.
+- `metrics`: values shown per function, in order: "ccn", "nloc" (code lines),
+  "params", "tokens", "length" (total lines) and "nesting" (maximum depth). Colors always follow CCN.
 - `virt_prefix`: text prefix for virtual text.
 - `virt_pos`: virtual text position, usually "eol" or "overlay".
 - `user_command`: custom command name. Defaults to "ShowComplexity".

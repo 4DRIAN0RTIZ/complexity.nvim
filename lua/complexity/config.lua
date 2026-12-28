@@ -16,6 +16,7 @@ local M = {
   notify = true, -- show vim.notify messages for errors and empty results
 
   -- Extmark settings
+  metrics = { "ccn" },      -- shown in order: "ccn", "nloc", "params", "tokens", "length", "nesting"
   virt_prefix = "⮕ Complexity:",   -- text prefix for virtual text
   virt_pos = "eol",         -- extmark position ("eol" or "overlay")
 
