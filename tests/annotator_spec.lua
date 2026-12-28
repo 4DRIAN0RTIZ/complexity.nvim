@@ -55,6 +55,49 @@ local found = vim.api.nvim_buf_get_extmarks(race, vim.api.nvim_get_namespaces().
 assert(#found == 1, "expected one mark, got " .. #found)
 assert(found[1][4].virt_text[1][1]:match("9$"), "stale run overwrote the latest: " .. found[1][4].virt_text[1][1])
 
+-- Lizard reports lines of the file on disk; marks must follow the buffer.
+local function rows(buf)
+  return vim.tbl_map(function(mark) return mark[2] end, marks(buf))
+end
+
+local function annotate_with(name, before, during)
+  local buf = open(name)
+  if before then before(buf) end
+  annotator.annotate_functions()
+  if during then during(buf) end
+  vim.wait(800)
+  return vim.inspect(rows(buf))
+end
+
+local function insert_above(buf)
+  vim.api.nvim_buf_set_lines(buf, 0, 0, false, { "x", "y", "z" })
+end
+
+local got = annotate_with("during.txt", nil, insert_above)
+assert(got == vim.inspect({ 4 }), "edit during run: " .. got)
+
+got = annotate_with("unsaved.txt", insert_above, nil)
+assert(got == vim.inspect({ 4 }), "unsaved edit before run: " .. got)
+
+got = annotate_with("deleted.txt", nil, function(buf)
+  vim.api.nvim_buf_set_lines(buf, 1, 2, false, {})
+end)
+assert(got == vim.inspect({}), "deleted function line: " .. got)
+
+got = annotate_with("renamed.txt", nil, function(buf)
+  vim.api.nvim_buf_set_lines(buf, 1, 2, false, { "changed" })
+end)
+assert(got == vim.inspect({ 1 }), "edited function line: " .. got)
+
+local dos = dir .. "/dos.txt"
+vim.fn.writefile({ "a\r", "b\r", "c\r" }, dos)
+vim.cmd("edit " .. vim.fn.fnameescape(dos))
+assert(vim.bo.fileformat == "dos", "expected a dos buffer")
+annotator.annotate_functions()
+vim.wait(800)
+got = vim.inspect(rows(vim.api.nvim_get_current_buf()))
+assert(got == vim.inspect({ 1 }), "dos line endings: " .. got)
+
 -- Failures are reported.
 open("fail.txt")
 annotator.annotate_functions()

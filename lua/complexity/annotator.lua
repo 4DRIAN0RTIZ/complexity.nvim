@@ -18,7 +18,60 @@ end
 -- Latest run per buffer, so that an older, slower run cannot overwrite a newer one.
 local latest_run = {}
 
-local function render(buf, results, err)
+-- Lines of the file as lizard reads it, or nil when it cannot be read.
+local function read_disk_lines(filepath)
+  local ok, lines = pcall(vim.fn.readfile, filepath)
+  if not ok then
+    return nil
+  end
+
+  for index, line in ipairs(lines) do
+    lines[index] = line:gsub("\r$", "")
+  end
+
+  return lines
+end
+
+-- Returns a function that translates a line of the file on disk into the current
+-- buffer line, or nil when that line no longer exists (unsaved or mid-run edits).
+local function line_mapper(buf, disk_lines)
+  if not disk_lines then
+    return function(line) return line end
+  end
+
+  local diff = vim.text and vim.text.diff or vim.diff
+  local buffer_lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+  local hunks = diff(
+    table.concat(disk_lines, "\n") .. "\n",
+    table.concat(buffer_lines, "\n") .. "\n",
+    { result_type = "indices" }
+  )
+
+  return function(line)
+    local offset = 0
+
+    for _, hunk in ipairs(hunks) do
+      local start_a, count_a, start_b, count_b = unpack(hunk)
+
+      if count_a == 0 then
+        -- Pure insertion after line start_a.
+        if line <= start_a then break end
+        offset = offset + count_b
+      elseif line >= start_a + count_a then
+        offset = offset + count_b - count_a
+      elseif line >= start_a then
+        if count_b == 0 then return nil end
+        return start_b + math.min(line - start_a, count_b - 1)
+      else
+        break
+      end
+    end
+
+    return line + offset
+  end
+end
+
+local function render(buf, results, err, disk_lines)
   if not results then
     notify(err or "Failed to run lizard", vim.log.levels.ERROR)
     return
@@ -31,12 +84,13 @@ local function render(buf, results, err)
 
   vim.api.nvim_buf_clear_namespace(buf, ns_id, 0, -1)
 
+  local to_buffer_line = line_mapper(buf, disk_lines)
   local line_count = vim.api.nvim_buf_line_count(buf)
   for _, item in ipairs(results) do
-    -- The buffer may have shrunk while lizard was running.
-    if item.start_line and item.start_line > 0 and item.start_line <= line_count then
+    local line = item.start_line and item.start_line > 0 and to_buffer_line(item.start_line)
+    if line and line <= line_count then
       local hl = colors.get_color(item.ccn)
-      vim.api.nvim_buf_set_extmark(buf, ns_id, item.start_line - 1, 0, {
+      vim.api.nvim_buf_set_extmark(buf, ns_id, line - 1, 0, {
         virt_text = {{ string.format("%s %s", config.virt_prefix, item.ccn), hl }},
         virt_text_pos = config.virt_pos or "eol",
       })
@@ -57,9 +111,10 @@ function M.annotate_functions()
   local run_id = (latest_run[buf] or 0) + 1
   latest_run[buf] = run_id
 
+  local disk_lines = read_disk_lines(filepath)
   runner.run(filepath, function(results, err)
     if latest_run[buf] == run_id and vim.api.nvim_buf_is_loaded(buf) then
-      render(buf, results, err)
+      render(buf, results, err, disk_lines)
     end
   end)
 end
