@@ -1,1 +1,2 @@
-local complexity = require('complexity')
+-- complexity.nvim intentionally does not call setup() automatically.
+-- Configure it explicitly with: require("complexity").setup({})

@@ -2,14 +2,27 @@
 
 local M = {
   thresholds = {
-    low = 15,     -- CCN <= low is considered low complexity
-    medium = 98,  -- CCN > low and <= medium is medium complexity
+    low = 10,     -- CCN <= low is considered low complexity
+    medium = 15,  -- CCN > low and <= medium is medium complexity
     -- CCN > medium is high complexity
   },
+
+  -- Lizard executable
+  lizard_cmd = "lizard", -- command or absolute path used to run lizard
+
+  timeout_ms = 10000, -- stop lizard after this many milliseconds (0 disables)
+
+  -- Notifications
+  notify = true, -- show vim.notify messages for errors and empty results
 
   -- Extmark settings
   virt_prefix = "⮕ Complexity:",   -- text prefix for virtual text
   virt_pos = "eol",         -- extmark position ("eol" or "overlay")
+
+  -- User commands registered by setup()
+  user_command = "ShowComplexity",
+  clear_command = "ClearComplexity",
+  toggle_command = "ToggleComplexity",
 
   -- Auto-run on save
   autosave = false,           -- set true to annotate on BufWritePost
