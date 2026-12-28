@@ -17,6 +17,15 @@ end
 
 -- Latest run per buffer, so that an older, slower run cannot overwrite a newer one.
 local latest_run = {}
+local running = {}
+
+local function stop_previous_run(buf)
+  local process = running[buf]
+  running[buf] = nil
+  if process and not process:is_closing() then
+    process:kill("sigkill")
+  end
+end
 
 -- Lines of the file as lizard reads it, or nil when it cannot be read.
 local function read_disk_lines(filepath)
@@ -110,10 +119,16 @@ function M.annotate_functions()
 
   local run_id = (latest_run[buf] or 0) + 1
   latest_run[buf] = run_id
+  stop_previous_run(buf)
 
   local disk_lines = read_disk_lines(filepath)
-  runner.run(filepath, function(results, err)
-    if latest_run[buf] == run_id and vim.api.nvim_buf_is_loaded(buf) then
+  running[buf] = runner.run(filepath, function(results, err)
+    if latest_run[buf] ~= run_id then
+      return
+    end
+
+    running[buf] = nil
+    if vim.api.nvim_buf_is_loaded(buf) then
       render(buf, results, err, disk_lines)
     end
   end)

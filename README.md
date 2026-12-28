@@ -59,6 +59,7 @@ require("complexity").setup({
   },
 
   lizard_cmd = "lizard", -- command or absolute path used to run lizard
+  timeout_ms = 10000, -- stop lizard after this many milliseconds (0 disables)
   notify = true, -- show vim.notify messages for errors and empty results
 
   virt_prefix = "⮕ Complexity:", -- text prefix for virtual text
@@ -74,6 +75,7 @@ require("complexity").setup({
 | ------------------- | --------------------------- | ------------------------------------------------------ |
 | `thresholds`        | `{ low = 10, medium = 15 }` | CCN thresholds for complexity levels.                  |
 | `lizard_cmd`        | `"lizard"`                 | Command or absolute path used to run lizard.           |
+| `timeout_ms`        | `10000`                     | Stop lizard after this many milliseconds.              |
 | `notify`            | `true`                      | Show notifications for errors and empty results.       |
 | `virt_prefix`       | `"⮕ Complexity:"`          | Text prefix for virtual text.                          |
 | `virt_pos`          | `"eol"`                    | Position of the virtual text (`"eol"` or `"overlay"`). |

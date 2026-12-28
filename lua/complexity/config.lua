@@ -10,6 +10,8 @@ local M = {
   -- Lizard executable
   lizard_cmd = "lizard", -- command or absolute path used to run lizard
 
+  timeout_ms = 10000, -- stop lizard after this many milliseconds (0 disables)
+
   -- Notifications
   notify = true, -- show vim.notify messages for errors and empty results
 

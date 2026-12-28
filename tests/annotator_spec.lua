@@ -12,6 +12,10 @@ vim.fn.writefile({
   "#!/bin/sh",
   'case "$2" in *race*) if mkdir "$0.first" 2>/dev/null; then sleep 0.6; n=1; else sleep 0.1; n=9; fi',
   [[  echo "4,$n,17,1,4,\"f@2-3@x\",\"x\",\"f\",\"f ( )\",2,3"; exit 0;; esac]],
+  -- Ignores SIGTERM, so only SIGKILL stops it.
+  [[case "$2" in *hang*) trap "" TERM; echo $$ >> "$0.pids"; exec sleep 5;; esac]],
+  -- Wrapper whose child keeps stdout open after the wrapper is killed.
+  'case "$2" in *wrapper*) sleep 3 & wait;; esac',
   "sleep 0.3",
   'case "$2" in *silent*) exit 3;; *killed*) kill -9 $$;; esac',
   'case "$2" in *fail*) echo boom >&2; exit 1;; esac',
@@ -122,6 +126,39 @@ vim.fn.setfperm(broken, "rwxr-xr-x")
 config.lizard_cmd = broken
 expect_error("spawn.txt", "ENOENT")
 config.lizard_cmd = fake
+
+-- A hung lizard is stopped and reported.
+config.timeout_ms = 200
+vim.fn.delete(fake .. ".pids")
+expect_error("hang timeout.txt", "timed out after 200 ms")
+local hung = tonumber(vim.fn.readfile(fake .. ".pids")[1])
+assert(vim.wait(1000, function() return vim.uv.kill(hung, 0) ~= 0 end), "hung lizard survived the timeout")
+
+local started = vim.uv.now()
+expect_error("wrapper.txt", "timed out after 200 ms")
+vim.uv.update_time()
+assert(vim.uv.now() - started < 1500, "timeout waited for the wrapper's child")
+vim.wait(3200)
+assert(#messages == 1, "late exit must stay silent: " .. vim.inspect(messages))
+
+-- A newer run kills the one it replaces.
+config.timeout_ms = 10000
+vim.fn.delete(fake .. ".pids")
+local function pids()
+  return vim.fn.filereadable(fake .. ".pids") == 1 and vim.fn.readfile(fake .. ".pids") or {}
+end
+
+messages = {}
+open("hang replaced.txt")
+annotator.annotate_functions()
+assert(vim.wait(2000, function() return #pids() == 1 end), "first run did not start")
+annotator.annotate_functions()
+local first_pid = tonumber(pids()[1])
+assert(vim.wait(2000, function() return vim.uv.kill(first_pid, 0) ~= 0 end), "replaced run still alive")
+assert(#messages == 0, "replaced run must stay silent: " .. vim.inspect(messages))
+assert(vim.wait(2000, function() return #pids() == 2 end), "second run did not start")
+vim.uv.kill(tonumber(pids()[2]), 9)
+vim.wait(300)
 
 -- Wiping the buffer mid-run is harmless.
 local gone = open("gone.txt")

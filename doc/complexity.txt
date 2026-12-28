@@ -48,6 +48,7 @@ Default configuration:
   },
 
   lizard_cmd = "lizard", -- command or absolute path used to run lizard
+  timeout_ms = 10000, -- stop lizard after this many milliseconds (0 disables)
   notify = true, -- show vim.notify messages for errors and empty results
 
   virt_prefix = "⮕ Complexity:", -- text prefix for virtual text
@@ -62,6 +63,7 @@ Default configuration:
 Options:
 - `thresholds`: CCN thresholds for low/medium/high complexity.
 - `lizard_cmd`: command or absolute path used to run lizard.
+- `timeout_ms`: milliseconds before lizard is stopped. Defaults to 10000.
 - `notify`: set to false to silence plugin notifications.
 - `virt_prefix`: text prefix for virtual text.
 - `virt_pos`: virtual text position, usually "eol" or "overlay".

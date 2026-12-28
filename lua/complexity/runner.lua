@@ -68,6 +68,7 @@ function M.parse_output(lines)
 end
 
 -- Runs lizard without blocking; callback(results, err) is called on the main loop.
+-- Returns the process handle, or nil when lizard could not be started.
 function M.run(filepath, callback)
   if not filepath or filepath == "" then
     return callback(nil, "Current buffer has no file path")
@@ -78,7 +79,19 @@ function M.run(filepath, callback)
     return callback(nil, string.format("%s executable not found", lizard_cmd))
   end
 
+  local finished = false
+  local timer
+
   local on_exit = vim.schedule_wrap(function(result)
+    if finished then
+      return
+    end
+    finished = true
+    if timer and not timer:is_closing() then
+      timer:stop()
+      timer:close()
+    end
+
     if result.code ~= 0 or result.signal ~= 0 then
       local message = trim((result.stderr or "") .. (result.stdout or ""))
       if message == "" then
@@ -91,10 +104,29 @@ function M.run(filepath, callback)
   end)
 
   -- vim.system raises when the process cannot be spawned (e.g. a broken shebang).
-  local ok, err = pcall(vim.system, { lizard_cmd, "--csv", filepath }, { text = true }, on_exit)
+  local ok, process = pcall(vim.system, { lizard_cmd, "--csv", filepath }, { text = true }, on_exit)
   if not ok then
-    callback(nil, tostring(err))
+    callback(nil, tostring(process))
+    return nil
   end
+
+  -- Own timer instead of vim.system's timeout: that one only sends SIGTERM and
+  -- reports after the output pipes close, which a child process can delay.
+  local timeout_ms = config.timeout_ms
+  if timeout_ms and timeout_ms > 0 then
+    timer = vim.defer_fn(function()
+      if finished then
+        return
+      end
+      finished = true
+      if not process:is_closing() then
+        process:kill("sigkill")
+      end
+      callback(nil, string.format("%s timed out after %d ms", lizard_cmd, timeout_ms))
+    end, timeout_ms)
+  end
+
+  return process
 end
 
 return M
