@@ -19,7 +19,8 @@ vim.fn.writefile({
   "sleep 0.3",
   'case "$2" in *silent*) exit 3;; *killed*) kill -9 $$;; esac',
   'case "$2" in *fail*) echo boom >&2; exit 1;; esac',
-  [[echo '4,7,17,1,4,"f@2-3@x","x","f","f ( )",2,3']],
+  [[extra=; [ "$3" = -ENS ] && extra=,5]],
+  [[echo '4,7,17,1,4,"f@2-3@x","x","f","f ( )",2,3'"$extra"]],
 }, fake)
 vim.fn.setfperm(fake, "rwxr-xr-x")
 config.lizard_cmd = fake
@@ -101,6 +102,31 @@ annotator.annotate_functions()
 vim.wait(800)
 got = vim.inspect(rows(vim.api.nvim_get_current_buf()))
 assert(got == vim.inspect({ 1 }), "dos line endings: " .. got)
+
+-- The annotation shows the configured metrics, in order.
+local function text_with(name, metrics)
+  config.metrics = metrics
+  local buf = open(name)
+  annotator.annotate_functions()
+  assert(vim.wait(2000, function() return #marks(buf) == 1 end), name .. ": not annotated")
+  local ns = vim.api.nvim_get_namespaces().lizard_ccn
+  local details = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4]
+  return (details.virt_text[1][1]:sub(#config.virt_prefix + 2))
+end
+
+local default_metrics = vim.deepcopy(config.metrics)
+local function expect_text(name, metrics, expected)
+  local actual = text_with(name, metrics)
+  assert(actual == expected, string.format("%s: expected %q, got %q", name, expected, actual))
+end
+
+expect_text("m1.txt", default_metrics, "7")
+expect_text("m2.txt", { "ccn", "nloc", "params" }, "7 · nloc 4 · params 1")
+expect_text("m3.txt", { "length", "ccn", "tokens" }, "length 4 · ccn 7 · tokens 17")
+expect_text("m4.txt", { "bogus", "params" }, "params 1")
+expect_text("m5.txt", {}, "7")
+expect_text("m6.txt", { "ccn", "nesting" }, "7 · nesting 5")
+config.metrics = default_metrics
 
 -- Failures are reported.
 open("fail.txt")

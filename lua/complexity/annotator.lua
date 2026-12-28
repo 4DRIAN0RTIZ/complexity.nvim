@@ -15,6 +15,25 @@ local function notify(message, level)
   vim.notify("[complexity.nvim] " .. message, level or vim.log.levels.INFO)
 end
 
+-- "7 · nloc 4 · params 1": the configured metrics; a leading CCN goes unlabeled.
+local function format_metrics(item)
+  local parts = {}
+
+  for _, metric in ipairs(config.metrics or {}) do
+    local value = item[metric]
+    if type(value) == "number" then
+      local label = (metric == "ccn" and #parts == 0) and "" or (metric .. " ")
+      table.insert(parts, label .. value)
+    end
+  end
+
+  if #parts == 0 then
+    return tostring(item.ccn)
+  end
+
+  return table.concat(parts, " · ")
+end
+
 -- Latest run per buffer, so that an older, slower run cannot overwrite a newer one.
 local latest_run = {}
 local running = {}
@@ -100,7 +119,7 @@ local function render(buf, results, err, disk_lines)
     if line and line <= line_count then
       local hl = colors.get_color(item.ccn)
       vim.api.nvim_buf_set_extmark(buf, ns_id, line - 1, 0, {
-        virt_text = {{ string.format("%s %s", config.virt_prefix, item.ccn), hl }},
+        virt_text = {{ string.format("%s %s", config.virt_prefix, format_metrics(item)), hl }},
         virt_text_pos = config.virt_pos or "eol",
       })
     end

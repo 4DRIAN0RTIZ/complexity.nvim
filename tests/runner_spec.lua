@@ -20,6 +20,11 @@ assert_equal(rows[2].ccn, 3, "second ccn")
 assert_equal(rows[2].name, "Foo::bar", "second function name")
 assert_equal(rows[2].start_line, 8, "second start line")
 
+assert_equal(rows[2].nloc, 4, "nloc")
+assert_equal(rows[2].tokens, 21, "tokens")
+assert_equal(rows[2].params, 2, "params")
+assert_equal(rows[2].length, 4, "length")
+
 -- `-V` adds a header row; noise, CRLF and quoted commas must not break parsing.
 local noisy = runner.parse_output({
   "NLOC,CCN,token,PARAM,length,location,file,function,long_name,start,end",
