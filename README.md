@@ -45,8 +45,12 @@ use({
 ## Usage
 
 ```vim
-:ShowComplexity
+:ShowComplexity    " annotate the current buffer
+:ClearComplexity   " remove the annotations
+:ToggleComplexity  " switch between both
 ```
+
+The same actions are available as `require("complexity").annotate()`, `.clear()` and `.toggle()`. With `autosave`, the next save annotates again.
 
 ## Configuration
 
@@ -66,6 +70,8 @@ require("complexity").setup({
   virt_pos = "eol", -- extmark position ("eol" or "overlay")
 
   user_command = "ShowComplexity", -- command registered by setup()
+  clear_command = "ClearComplexity", -- remove the annotations
+  toggle_command = "ToggleComplexity", -- show or remove them
   autosave = false, -- set true to annotate on BufWritePost
   autosave_patterns = { "*.php" }, -- file patterns to trigger autosave
 })
@@ -80,6 +86,8 @@ require("complexity").setup({
 | `virt_prefix`       | `"⮕ Complexity:"`          | Text prefix for virtual text.                          |
 | `virt_pos`          | `"eol"`                    | Position of the virtual text (`"eol"` or `"overlay"`). |
 | `user_command`      | `"ShowComplexity"`         | Command registered by `setup()`.                       |
+| `clear_command`     | `"ClearComplexity"`        | Command that removes the annotations.                  |
+| `toggle_command`    | `"ToggleComplexity"`       | Command that shows or removes the annotations.         |
 | `autosave`          | `false`                     | Automatically annotate on save.                        |
 | `autosave_patterns` | `{ "*.php" }`              | File patterns to trigger autosave.                     |
 

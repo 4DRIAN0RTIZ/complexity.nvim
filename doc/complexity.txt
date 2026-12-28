@@ -36,6 +36,13 @@ Run manually:
   :ShowComplexity
 <
 
+Remove the annotations, or switch them on and off:
+>
+  :ClearComplexity
+  :ToggleComplexity
+<
+With `autosave`, the next save annotates again.
+
 Configuration                                             *complexity-config*
 =============
 Default configuration:
@@ -55,6 +62,8 @@ Default configuration:
   virt_pos = "eol", -- extmark position ("eol" or "overlay")
 
   user_command = "ShowComplexity", -- command registered by setup()
+  clear_command = "ClearComplexity", -- remove the annotations
+  toggle_command = "ToggleComplexity", -- show or remove them
   autosave = false, -- set true to annotate on BufWritePost
   autosave_patterns = { "*.php" }, -- file patterns to trigger autosave
 }
@@ -68,6 +77,8 @@ Options:
 - `virt_prefix`: text prefix for virtual text.
 - `virt_pos`: virtual text position, usually "eol" or "overlay".
 - `user_command`: custom command name. Defaults to "ShowComplexity".
+- `clear_command`: command that removes the annotations.
+- `toggle_command`: command that shows or removes the annotations.
 - `autosave`: run automatically on BufWritePost.
 - `autosave_patterns`: file patterns used by the autosave autocmd.
 

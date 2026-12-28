@@ -6,8 +6,12 @@ local annotator = require("complexity.annotator")
 
 local M = {}
 local defaults = vim.deepcopy(config)
-local registered_command
+local registered_commands = {}
 local augroup = vim.api.nvim_create_augroup("ComplexityNvim", { clear = true })
+
+M.annotate = annotator.annotate_functions
+M.clear = annotator.clear
+M.toggle = annotator.toggle
 
 ---
 -- Setup the complexity annotator plugin
@@ -25,16 +29,34 @@ function M.setup(user_opts)
   colors.setup()
   vim.api.nvim_clear_autocmds({ group = augroup })
 
-  if registered_command then
-    pcall(vim.api.nvim_del_user_command, registered_command)
+  for _, name in ipairs(registered_commands) do
+    pcall(vim.api.nvim_del_user_command, name)
   end
-  registered_command = config.user_command or "ShowComplexity"
+  registered_commands = {}
 
-  vim.api.nvim_create_user_command(
-    registered_command,
-    function() annotator.annotate_functions() end,
-    { force = true }
-  )
+  local function register(name, action)
+    vim.api.nvim_create_user_command(name, function() action() end, { force = true })
+    table.insert(registered_commands, name)
+  end
+
+  -- The annotate command comes first: a clashing or invalid name in the others
+  -- must not replace it nor abort the rest of setup().
+  register(config.user_command or "ShowComplexity", M.annotate)
+
+  local extras = {
+    { config.clear_command or "ClearComplexity", M.clear },
+    { config.toggle_command or "ToggleComplexity", M.toggle },
+  }
+  for _, extra in ipairs(extras) do
+    local name, action = extra[1], extra[2]
+    local ok = not vim.tbl_contains(registered_commands, name) and pcall(register, name, action)
+    if not ok and config.notify ~= false then
+      vim.notify(
+        string.format("[complexity.nvim] command %q is invalid or already used", name),
+        vim.log.levels.WARN
+      )
+    end
+  end
 
   if config.autosave then
     vim.api.nvim_create_autocmd("BufWritePost", {

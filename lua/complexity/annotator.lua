@@ -107,6 +107,25 @@ local function render(buf, results, err, disk_lines)
   end
 end
 
+-- Removes the annotations and cancels the run that would bring them back.
+function M.clear()
+  local buf = vim.api.nvim_get_current_buf()
+  latest_run[buf] = (latest_run[buf] or 0) + 1
+  stop_previous_run(buf)
+  vim.api.nvim_buf_clear_namespace(buf, ns_id, 0, -1)
+end
+
+function M.toggle()
+  local buf = vim.api.nvim_get_current_buf()
+  local annotated = #vim.api.nvim_buf_get_extmarks(buf, ns_id, 0, -1, { limit = 1 }) > 0
+
+  if annotated or running[buf] then
+    M.clear()
+  else
+    M.annotate_functions()
+  end
+end
+
 function M.annotate_functions()
   local buf = vim.api.nvim_get_current_buf()
   vim.api.nvim_buf_clear_namespace(buf, ns_id, 0, -1)
