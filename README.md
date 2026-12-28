@@ -104,15 +104,13 @@ Override them after `setup()` if you want custom colors.
 
 ## Development
 
-Minimal parser/highlight checks can be run with Neovim:
+Run the headless specs from the repository root (needs `make` and Neovim; `lizard` is not required):
 
 ```bash
-nvim --headless --clean -u NONE -c 'set rtp+=.' \
-  -c 'luafile tests/runner_spec.lua' \
-  -c 'luafile tests/colors_spec.lua' \
-  -c 'luafile tests/init_spec.lua' \
-  -c 'luafile tests/annotator_spec.lua' -c 'qa'
+make test
 ```
+
+It stops at the first failing spec and exits with a non-zero status.
 
 ## Contributing
 
