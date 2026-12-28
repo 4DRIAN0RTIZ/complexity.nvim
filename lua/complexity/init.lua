@@ -5,6 +5,7 @@ local colors = require("complexity.colors")
 local annotator = require("complexity.annotator")
 
 local M = {}
+local augroup = vim.api.nvim_create_augroup("ComplexityNvim", { clear = true })
 
 ---
 -- Setup the complexity annotator plugin
@@ -16,18 +17,20 @@ function M.setup(user_opts)
   end
 
   colors.setup()
+  vim.api.nvim_clear_autocmds({ group = augroup })
 
   vim.api.nvim_create_user_command(
     config.user_command or "ShowComplexity",
     function() annotator.annotate_functions() end,
-    {}
+    { force = true }
   )
 
   if config.autosave then
     vim.api.nvim_create_autocmd("BufWritePost", {
+      group = augroup,
       pattern = config.autosave_patterns or "*.php",
       callback = function()
-        vim.cmd(config.user_command or "ShowComplexity")
+        annotator.annotate_functions()
       end,
     })
   end

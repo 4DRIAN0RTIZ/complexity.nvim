@@ -1,8 +1,8 @@
 *complexity.txt*  Complexity Plugin for Neovim
 
 complexity.txt - Plugin Documentation
-===========================================
-Plugin name: complexity
+=====================================
+Plugin name: complexity.nvim
 Version: 1.0
 Author: 4DRIAN0RTIZ
 
@@ -10,14 +10,35 @@ Author: 4DRIAN0RTIZ
 
 Introduction
 ============
-This plugin displays the Cyclomatic Complexity of each function in the current buffer. It uses the `get_cyclomatic_complexity` function to calculate the complexity with lizard.
+This plugin displays the cyclomatic complexity (CCN) of each function in the
+current buffer. It runs `lizard --csv`, parses the CSV output, and places
+virtual text at the function start line.
 
-Configuration
+Requirements
+============
+Neovim 0.10 or newer is required.
+
+Install lizard and make sure Neovim can execute it:
+>
+  pip install lizard
+<
+If lizard is not on $PATH, configure `lizard_cmd` with an absolute path.
+
+Usage
+=====
+Call setup from your plugin manager config:
+>
+  require("complexity").setup({})
+<
+
+Run manually:
+>
+  :ShowComplexity
+<
+
+Configuration                                             *complexity-config*
 =============
-*complexity-config*
-
-The default configuration of the plugin is as follows:
-
+Default configuration:
 >
 {
   thresholds = {
@@ -26,10 +47,37 @@ The default configuration of the plugin is as follows:
     -- CCN > medium is high complexity
   },
 
-  virt_prefix = "⮕ CCN:", -- text prefix for virtual text
+  lizard_cmd = "lizard", -- command or absolute path used to run lizard
+  notify = true, -- show vim.notify messages for errors and empty results
+
+  virt_prefix = "⮕ Complexity:", -- text prefix for virtual text
   virt_pos = "eol", -- extmark position ("eol" or "overlay")
 
+  user_command = "ShowComplexity", -- command registered by setup()
   autosave = false, -- set true to annotate on BufWritePost
   autosave_patterns = { "*.php" }, -- file patterns to trigger autosave
 }
 <
+
+Options:
+- `thresholds`: CCN thresholds for low/medium/high complexity.
+- `lizard_cmd`: command or absolute path used to run lizard.
+- `notify`: set to false to silence plugin notifications.
+- `virt_prefix`: text prefix for virtual text.
+- `virt_pos`: virtual text position, usually "eol" or "overlay".
+- `user_command`: custom command name. Defaults to "ShowComplexity".
+- `autosave`: run automatically on BufWritePost.
+- `autosave_patterns`: file patterns used by the autosave autocmd.
+
+Highlights                                                 *complexity-highlights*
+==========
+The plugin defines these highlight groups:
+
+- `LowComplexity` links to `DiagnosticOk` by default.
+- `MediumComplexity` links to `DiagnosticWarn` by default.
+- `HighComplexity` links to `DiagnosticError` by default.
+- `DefaultComplexity` links to `Comment` by default.
+
+Override these groups after calling setup if you want custom colors.
+
+vim:tw=78:ts=8:ft=help:norl:

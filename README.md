@@ -4,61 +4,105 @@
 
 A Neovim plugin to annotate cyclomatic complexity (CCN) of your Lua/PHP/JS/etc. functions inline, color-coded by level:
 
-- **Low Complexity** (CCN ≤ 10) — green
-- **Medium Complexity** (11 ≤ CCN ≤ 15) — yellow
-- **High Complexity** (CCN > 15) — red
+- **Low Complexity** (CCN ≤ 10) — `LowComplexity`
+- **Medium Complexity** (11 ≤ CCN ≤ 15) — `MediumComplexity`
+- **High Complexity** (CCN > 15) — `HighComplexity`
 
 ## Features
 
-- Parse `lizard --csv` output (or any CSV) and display CCN as virtual text.
-- Color-coded highlights: `LowComplexity`, `MediumComplexity`, `HighComplexity`.
+- Runs [`lizard`](https://github.com/terryyin/lizard) and parses its CSV output.
+- Displays CCN as virtual text at each function start line.
+- Theme-friendly highlight groups linked to Neovim diagnostics by default.
 - Optional auto-run on save or via `:ShowComplexity` user command.
-- Fully configurable thresholds, filetypes, keymaps, and more.
+- Configurable thresholds, command, notifications, virtual text, file patterns, and command name.
+
+## Requirements
+
+Neovim 0.10 or newer.
+
+Install `lizard` somewhere Neovim can execute it:
+
+```bash
+pip install lizard
+```
+
+If `lizard` is not on `$PATH`, set `lizard_cmd` to its absolute path.
 
 ## Installation
 
 Using [packer.nvim](https://github.com/wbthomason/packer.nvim):
 
 ```lua
-use ({
-    "4DRIAN0RTIZ/complexity.nvim",
-    run = "pip install lizard",
+use({
+  "4DRIAN0RTIZ/complexity.nvim",
+  run = "pip install lizard",
+  config = function()
+    require("complexity").setup({})
+  end,
 })
 ```
 
 ## Usage
 
-### CMD
-
 ```vim
 :ShowComplexity
 ```
 
-### Configuration
+## Configuration
 
 ```lua
 require("complexity").setup({
-    thresholds = {
-        low = 10, -- CCN <= low is considered low complexity
-        medium = 15, -- CCN > low and <= medium is medium complexity
-        -- CCN > medium is high complexity
-    },
+  thresholds = {
+    low = 10, -- CCN <= low is considered low complexity
+    medium = 15, -- CCN > low and <= medium is medium complexity
+    -- CCN > medium is high complexity
+  },
 
-    virt_prefix = "⮕ Complexity:", -- text prefix for virtual text
-    virt_pos = "eol", -- extmark position ("eol" or "overlay")
+  lizard_cmd = "lizard", -- command or absolute path used to run lizard
+  notify = true, -- show vim.notify messages for errors and empty results
 
-    autosave = false, -- set true to annotate on BufWritePost
-    autosave_patterns = { "*.php" }, -- file patterns to trigger autosave
+  virt_prefix = "⮕ Complexity:", -- text prefix for virtual text
+  virt_pos = "eol", -- extmark position ("eol" or "overlay")
+
+  user_command = "ShowComplexity", -- command registered by setup()
+  autosave = false, -- set true to annotate on BufWritePost
+  autosave_patterns = { "*.php" }, -- file patterns to trigger autosave
 })
 ```
 
 | Option              | Default                     | Description                                            |
 | ------------------- | --------------------------- | ------------------------------------------------------ |
 | `thresholds`        | `{ low = 10, medium = 15 }` | CCN thresholds for complexity levels.                  |
-| `virt_prefix`       | `"⮕ Complexity:"`           | Text prefix for virtual text.                          |
-| `virt_pos`          | `"eol"`                     | Position of the virtual text (`"eol"` or `"overlay"`). |
+| `lizard_cmd`        | `"lizard"`                 | Command or absolute path used to run lizard.           |
+| `notify`            | `true`                      | Show notifications for errors and empty results.       |
+| `virt_prefix`       | `"⮕ Complexity:"`          | Text prefix for virtual text.                          |
+| `virt_pos`          | `"eol"`                    | Position of the virtual text (`"eol"` or `"overlay"`). |
+| `user_command`      | `"ShowComplexity"`         | Command registered by `setup()`.                       |
 | `autosave`          | `false`                     | Automatically annotate on save.                        |
-| `autosave_patterns` | `{ "*.php" }`               | File patterns to trigger autosave.                     |
+| `autosave_patterns` | `{ "*.php" }`              | File patterns to trigger autosave.                     |
+
+## Highlights
+
+The plugin defines these highlight groups with theme-friendly defaults:
+
+- `LowComplexity` → `DiagnosticOk`
+- `MediumComplexity` → `DiagnosticWarn`
+- `HighComplexity` → `DiagnosticError`
+- `DefaultComplexity` → `Comment`
+
+Override them after `setup()` if you want custom colors.
+
+## Development
+
+Minimal parser/highlight checks can be run with Neovim:
+
+```bash
+nvim --headless --clean -u NONE -c 'set rtp+=.' \
+  -c 'luafile tests/runner_spec.lua' \
+  -c 'luafile tests/colors_spec.lua' \
+  -c 'luafile tests/init_spec.lua' \
+  -c 'luafile tests/annotator_spec.lua' -c 'qa'
+```
 
 ## Contributing
 

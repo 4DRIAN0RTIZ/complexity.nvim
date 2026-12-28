@@ -2,10 +2,16 @@
 
 local M = {
   thresholds = {
-    low = 15,     -- CCN <= low is considered low complexity
-    medium = 98,  -- CCN > low and <= medium is medium complexity
+    low = 10,     -- CCN <= low is considered low complexity
+    medium = 15,  -- CCN > low and <= medium is medium complexity
     -- CCN > medium is high complexity
   },
+
+  -- Lizard executable
+  lizard_cmd = "lizard", -- command or absolute path used to run lizard
+
+  -- Notifications
+  notify = true, -- show vim.notify messages for errors and empty results
 
   -- Extmark settings
   virt_prefix = "⮕ Complexity:",   -- text prefix for virtual text
